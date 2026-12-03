@@ -2071,52 +2071,95 @@
       }
 
       // نقل الكتاب: القارئ بيرصد الحركة والمكان بيتحدث لوحده
-      function moveBook() {
-        if (rfidBusy) return;
+      async function moveBook() {
+  if (rfidBusy) return;
 
-        const book = books[Number(rfidBook.value)];
-        const newCabinet = Number(rfidCabinet.value);
-        const newTier = Number(rfidTier.value);
+  const book = books[Number(rfidBook.value)];
+  const newCabinet = Number(rfidCabinet.value);
+  const newTier = Number(rfidTier.value);
 
-        if (book.cabinet === newCabinet && book.tier === newTier) {
-          rfidStatus.textContent = "الكتاب موجود بالفعل في هذا المكان.";
-          return;
-        }
+  if (book.cabinet === newCabinet && book.tier === newTier) {
+    rfidStatus.textContent = "الكتاب موجود بالفعل في هذا المكان.";
+    return;
+  }
 
-        rfidBusy = true;
-        rfidStatus.textContent = "جاري قراءة وسم RFID للكتاب...";
+  if (!book.docId) {
+    rfidStatus.textContent = "لم يتم العثور على سجل الكتاب في قاعدة البيانات.";
+    return;
+  }
 
-        setTimeout(function () {
-          book.cabinet = newCabinet;
-          book.tier = newTier;
+  rfidBusy = true;
+  rfidStatus.textContent = "جاري نقل الكتاب وحفظ مكانه...";
 
-          // (من غير أي رسالة في الشات) لو الطالب كان لسه بيسأل عن الكتاب ده،
-          // نعرض له الإجابة بمكانه الجديد
-          if (lastBook === book) {
-            addMessage("bot", buildAnswer(book));
-          }
+  setTimeout(async function () {
+    try {
+      await updateDoc(doc(db, "books", book.docId), {
+        cabinet: newCabinet,
+        tier: newTier
+      });
 
-          rfidStatus.textContent = "";
-          rfidBusy = false;
-        }, 1200);
+      rfidStatus.textContent = "تم تحديث مكان الكتاب بنجاح ❤️";
+
+      if (lastBook === book) {
+        addMessage("bot", buildAnswer(book));
+      }
+    } catch (error) {
+      console.error(error);
+      rfidStatus.textContent = "حصل خطأ أثناء الحفظ. تأكدي من تسجيل دخول الموظف.";
+    } finally {
+      rfidBusy = false;
+    }
+  }, 1200);
+}
+     async function resetPlaces() {
+  rfidStatus.textContent = "جاري إرجاع الكتب لأماكنها الأصلية...";
+
+  try {
+    for (let i = 0; i < books.length; i++) {
+      const book = books[i];
+
+      if (!book.docId) {
+        throw new Error("لم يتم العثور على سجل الكتاب: " + book.title);
       }
 
-      function resetPlaces() {
-        books.forEach(function (b, i) {
-          b.cabinet = originalPlaces[i].cabinet;
-          b.tier = originalPlaces[i].tier;
-        });
-        syncPanel();
-        rfidStatus.textContent = "";
-      }
+      await updateDoc(doc(db, "books", book.docId), {
+        cabinet: originalPlaces[i].cabinet,
+        tier: originalPlaces[i].tier
+      });
+    }
 
-      function togglePanel() {
-        rfidPanel.hidden = !rfidPanel.hidden;
-        if (!rfidPanel.hidden) {
-          syncPanel();
-          rfidStatus.textContent = "";
-        }
-      }
+    syncPanel();
+    rfidStatus.textContent = "تم إرجاع جميع الكتب لأماكنها الأصلية ❤️";
+  } catch (error) {
+    console.error(error);
+    rfidStatus.textContent = "حصل خطأ أثناء إرجاع الأماكن. تأكدي من تسجيل دخول الموظف.";
+  }
+}
+
+     async function togglePanel() {
+  if (!auth.currentUser) {
+    const email = prompt("أدخلي إيميل الموظف:");
+    if (!email) return;
+
+    const password = prompt("أدخلي كلمة مرور الموظف:");
+    if (!password) return;
+
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+      alert("بيانات تسجيل الدخول غير صحيحة.");
+      console.error(error);
+      return;
+    }
+  }
+
+  rfidPanel.hidden = !rfidPanel.hidden;
+
+  if (!rfidPanel.hidden) {
+    syncPanel();
+    rfidStatus.textContent = "";
+  }
+}
 
       rfidBook.addEventListener("change", syncPanel);
       document.getElementById("rfidMove").addEventListener("click", moveBook);
