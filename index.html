@@ -1006,6 +1006,7 @@
           top: document.body.scrollHeight,
           behavior: "smooth",
         });
+        return row; 
       }
 
       // النص اللي هيتقرأ بالصوت (من غير أيقونات)
@@ -1994,15 +1995,17 @@
 
         // فقاعة رد بوصلة
         lastBook = found || null;
+        let lastAnswerRow = null;
 
         if (found) {
-          addMessage("bot", buildAnswer(found));
-        } else {
-          addMessage(
-            "bot",
-            "عذرًا، لم أعثر على كتاب بهذا الاسم. جرّب كتابة جزء من العنوان.",
-          );
-        }
+  lastAnswerRow = addMessage("bot", buildAnswer(found));
+} else {
+  lastAnswerRow = null;
+  addMessage(
+    "bot",
+    "عذرًا، لم أعثر على كتاب بهذا الاسم. جرّب كتابة جزء من العنوان.",
+  );
+}
 
         input.focus();
       }
@@ -2244,6 +2247,16 @@ const auth = getAuth(app);
       book.tier = Number(data.tier);
       book.call = data.call || book.call;
       book.docId = docSnap.id;
+
+      // تحديث نتيجة البحث المفتوحة تلقائيًا
+      if (lastBook === book) {
+        const chatMessages = document.getElementById("chatMessages");
+        const lastBotMessage = chatMessages?.lastElementChild;
+
+        if (lastBotMessage) {
+          lastBotMessage.innerHTML = buildAnswer(book);
+        }
+      }
     }
   });
 
