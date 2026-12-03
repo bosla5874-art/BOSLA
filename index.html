@@ -2233,6 +2233,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
+      signOut(auth);
       onSnapshot(collection(db, "books"), (snapshot) => {
   snapshot.forEach((docSnap) => {
     const data = docSnap.data();
