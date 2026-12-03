@@ -2190,6 +2190,21 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
+      onSnapshot(collection(db, "books"), (snapshot) => {
+  snapshot.forEach((docSnap) => {
+    const data = docSnap.data();
+    const book = books.find((b) => b.title === data.title);
+
+    if (book) {
+      book.cabinet = Number(data.cabinet);
+      book.tier = Number(data.tier);
+      book.call = data.call || book.call;
+      book.docId = docSnap.id;
+    }
+  });
+
+  syncPanel();
+});
     </script>
   </body>
 </html>
