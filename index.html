@@ -2165,6 +2165,31 @@
           searchBook();
         }
       });
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {
+  getFirestore,
+  collection,
+  onSnapshot,
+  doc,
+  updateDoc
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import {
+  getAuth,
+  signInWithEmailAndPassword
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAQwkSOUZEX1wDc3oZTR5Y69CIqj_gfDYw",
+  authDomain: "bosla-80323.firebaseapp.com",
+  projectId: "bosla-80323",
+  storageBucket: "bosla-80323.firebasestorage.app",
+  messagingSenderId: "289796626029",
+  appId: "1:289796626029:web:0d1c98f601569994035164",
+  measurementId: "G-2709WF9E82"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
     </script>
   </body>
 </html>
